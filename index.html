@@ -45,13 +45,18 @@
 
     <section class="section ongoing-research" aria-labelledby="ongoing-heading">
       <h2 id="ongoing-heading">Selected Ongoing Research</h2>
-      <!-- Future owner-supplied media can be added before each details block
-           using the existing with-figure layout; no media space is reserved now. -->
-      <article class="publication ongoing-project" id="egowmm" aria-labelledby="egowmm-title">
+      <article class="publication ongoing-project with-figure" id="HuWMM" aria-labelledby="HuWMM-title">
+        <a class="publication-figure" href="https://leiyj23.github.io/HuWMM/" aria-label="Visit the HuWMM project page" target="_blank" rel="noopener noreferrer">
+          <video width="960" height="540" muted loop playsinline preload="none" poster="assets/HuWMM-teaser.webp" aria-label="HuWMM reconstructs a basketball shot, generates video with predicted or given body and camera motion, and forecasts a box lift. Gray shows reference motion.">
+            <source src="assets/HuWMM-teaser.mp4" type="video/mp4">
+            <img src="assets/HuWMM-teaser.webp" width="1440" height="810" alt="First-person basketball shot with ground-truth body poses and the tracked camera path in world space">
+          </video>
+        </a>
         <div class="publication-details">
-          <h3 id="egowmm-title">EgoWMM: Generative World Model for World-Space Human Motion Modeling</h3>
+          <h3 id="HuWMM-title"><a href="https://leiyj23.github.io/HuWMM/" target="_blank" rel="noopener noreferrer">HuWMM: Coupling Video and Human Motion for Causal World Modeling</a></h3>
           <p class="venue"><em>Ongoing Research &middot; Stanford University</em></p>
-          <p class="summary">A video-conditioned multimodal generative world model that jointly models visual dynamics, world-space 3D human motion, and camera motion, unifying reconstruction and forecasting across egocentric and exocentric videos.</p>
+          <p class="publication-links"><a href="https://leiyj23.github.io/HuWMM/" target="_blank" rel="noopener noreferrer">Project Page</a></p>
+          <p class="summary">HuWMM reconstructs and forecasts world-space 3D human motion from egocentric and exocentric video. It can generate future video jointly with body and camera motion or use their trajectories to guide video generation.</p>
         </div>
       </article>
     </section>
@@ -88,7 +93,7 @@
 
       <article class="publication with-figure" id="rho" aria-labelledby="rho-title">
         <a class="publication-figure" href="https://leiyj23.github.io/RHO/rho-preview/" aria-label="Visit ρ project page" target="_blank" rel="noopener noreferrer">
-          <video width="960" height="540" autoplay muted loop playsinline preload="metadata" poster="assets/rho-teaser-online-adaptation-v2.png" aria-label="ρ dynamic teaser showing physical human–robot interaction">
+          <video width="960" height="540" muted loop playsinline preload="none" poster="assets/rho-teaser-online-adaptation-v2.png" aria-label="ρ dynamic teaser showing physical human–robot interaction">
             <source src="assets/rho-dynamic-teaser-v2.mp4" type="video/mp4">
             <img src="assets/rho-teaser-online-adaptation-v2.png" width="5752" height="2420" alt="ρ paper teaser: ρ-WAM joint human–world–action prediction and online adaptation, and ρ-Interact's interaction topologies and temporal modes">
           </video>
@@ -186,5 +191,65 @@
       <!-- TODO(owner): Supply a verified ARL website URL if a link is desired. -->
     </section>
   </main>
+  <script>
+    // Play at most one visible teaser. A focused or hovered figure takes priority.
+    (() => {
+      const clips = [...document.querySelectorAll('.publication-figure video')];
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let active = null;
+      let pending = false;
+
+      function update() {
+        pending = false;
+        let next = null;
+        let best = -Infinity;
+        if (!document.hidden && !reduced.matches && !navigator.connection?.saveData) {
+          for (const clip of clips) {
+            const { top, bottom, height } = clip.getBoundingClientRect();
+            const visible = Math.min(bottom, innerHeight) - Math.max(top, 0);
+            if (!height || visible < height / 3) continue;
+            const priority = clip.parentElement.matches(':focus-visible, :hover');
+            const score = (priority ? innerHeight : 0) - Math.abs(top + bottom - innerHeight) / 2;
+            if (score > best) {
+              best = score;
+              next = clip;
+            }
+          }
+        }
+        if (next === active) return;
+        if (active) {
+          active.autoplay = false;
+          active.pause();
+        }
+        active = next;
+        if (active) {
+          active.autoplay = true;
+          active.play().catch(() => {}); // Autoplay can be blocked by the browser.
+        }
+      }
+
+      function schedule() {
+        if (!pending) requestAnimationFrame(update);
+        pending = true;
+      }
+
+      for (const clip of clips) {
+        clip.addEventListener('error', () => {
+          const poster = clip.querySelector('img');
+          if (poster) clip.replaceWith(poster);
+          schedule();
+        }, true);
+        for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+          clip.parentElement.addEventListener(event, schedule);
+        }
+      }
+      addEventListener('scroll', schedule, { passive: true });
+      addEventListener('resize', schedule);
+      addEventListener('pageshow', schedule);
+      document.addEventListener('visibilitychange', update);
+      reduced.addEventListener('change', update);
+      update();
+    })();
+  </script>
 </body>
 </html>
